@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЛР №4 — Базовые растровые алгоритмы</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="dark-theme">
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <span class="badge">Компьютерная графика · Лабораторная работа №4</span>
+        <h1>Базовые растровые алгоритмы и виртуальный растр</h1>
+      </div>
+      <div class="hero-gradient-pill">8 октантов · Ву · Кастл-Питвей · Бенчмарк 100k+</div>
+    </header>
+
+    <main class="main-grid">
+      <!-- Левая панель: управление и параметры -->
+      <aside class="panel controls-panel">
+        <h2>Параметры и алгоритм</h2>
+
+        <label class="field">
+          <span>Алгоритм растеризации</span>
+          <select id="algorithmSelect">
+            <option value="step">1. Пошаговый алгоритм (отрезок)</option>
+            <option value="dda">2. Алгоритм ЦДА (DDA, отрезок)</option>
+            <option value="bresenhamLine" selected>3. Алгоритм Брезенхема (отрезок, 8 октантов)</option>
+            <option value="bresenhamCircle">4. Алгоритм Брезенхема (окружность, 8 октантов)</option>
+            <option value="wu">5. Алгоритм Ву (Wu Anti-Aliasing, отрезок)</option>
+            <option value="castlePiteway">6. Алгоритм Кастла-Питвея (кривая / дуга)</option>
+          </select>
+        </label>
+
+        <div id="lineInputs" class="coords-group">
+          <div class="coords-row">
+            <label class="field compact"><span>X₁</span><input type="number" id="x1" value="-12" /></label>
+            <label class="field compact"><span>Y₁</span><input type="number" id="y1" value="-6" /></label>
+          </div>
+          <div class="coords-row">
+            <label class="field compact"><span>X₂</span><input type="number" id="x2" value="14" /></label>
+            <label class="field compact"><span>Y₂</span><input type="number" id="y2" value="9" /></label>
+          </div>
+        </div>
+
+        <div id="circleInputs" class="coords-group hidden">
+          <div class="coords-row">
+            <label class="field compact"><span>Центр X₀</span><input type="number" id="cx" value="0" /></label>
+            <label class="field compact"><span>Центр Y₀</span><input type="number" id="cy" value="0" /></label>
+            <label class="field compact"><span>Радиус R</span><input type="number" id="radius" value="12" min="1" max="80" /></label>
+          </div>
+        </div>
+
+        <div id="curveInputs" class="coords-group hidden">
+          <div class="coords-row">
+            <label class="field compact"><span>Старт X₀</span><input type="number" id="cpx0" value="-14" /></label>
+            <label class="field compact"><span>Старт Y₀</span><input type="number" id="cpy0" value="-10" /></label>
+          </div>
+          <div class="coords-row">
+            <label class="field compact"><span>Конец X₁</span><input type="number" id="cpx1" value="14" /></label>
+            <label class="field compact"><span>Конец Y₁</span><input type="number" id="cpy1" value="10" /></label>
+          </div>
+          <label class="field compact">
+            <span>Кривизна / прогиб (шагов сдвига)</span>
+            <input type="number" id="curveSag" value="8" min="-30" max="30" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Масштаб пикселя (px в клетке): <strong id="scaleValue">24</strong></span>
+          <input type="range" id="scaleSlider" min="10" max="44" value="24" />
+        </label>
+
+        <div class="toggles">
+          <label class="checkbox-item">
+            <input type="checkbox" id="showGrid" checked />
+            <span>Сетка и подписи координат</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="showOverlay" checked />
+            <span>Математический вектор поверх сетки</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="compareAllLines" />
+            <span>Сравнить все линейные алгоритмы</span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="renderBtn" class="btn primary">Построить</button>
+          <button id="clearBtn" class="btn ghost">Очистить</button>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-title">Привязка координат к дискретной сетке</div>
+          <p class="preview-text">
+            Целочисленная координата <code>(x, y)</code> задаёт клетку дискретной матрицы.
+            Ось <code>X</code> направлена вправо, ось <code>Y</code> — вверх. При выводе в экранный
+            <code>Canvas</code> (где <code>Y</code> растёт вниз) клетка <code>(x, y)</code> занимает
+            квадрат размером <code>scale × scale</code> с центром в
+            <code>(originX + x·scale, originY - y·scale)</code>.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Правая панель: холст сетки и вычисления -->
+      <section class="panel canvas-panel">
+        <div class="canvas-header">
+          <div>
+            <h2>Дискретный виртуальный растр</h2>
+            <p id="statusInfo" class="muted">Готово к построению</p>
+          </div>
+          <div class="metrics-box">
+            <div class="metric">
+              <span>Активных пикселей</span>
+              <strong id="pixelCount">0</strong>
+            </div>
+            <div class="metric">
+              <span>Время генерации</span>
+              <strong id="execTime">0.000 мс</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="rasterCanvas" width="820" height="540"></canvas>
+        </div>
+
+        <div class="trace-box">
+          <div class="trace-header">
+            <h3>Сопроводительные вычисления (первые шаги алгоритма)</h3>
+            <span class="muted" id="formulaHint"></span>
+          </div>
+          <div class="table-scroll">
+            <table id="traceTable">
+              <thead>
+                <tr>
+                  <th>Шаг</th>
+                  <th>Вычисления / Параметры</th>
+                  <th>Пиксель (x, y)</th>
+                  <th>Яркость / Alpha</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel benchmark-section">
+      <div class="benchmark-header">
+        <div>
+          <h2>Стресс-тестирование (Benchmark) и графики производительности</h2>
+          <p class="muted">
+            Замер чистой генерации виртуального растра (без отрисовки UI) через <code>performance.now()</code>:
+            100 000 случайных отрезков (все 8 октантов) и 50 000 окружностей разного радиуса.
+          </p>
+        </div>
+        <button id="runBenchmarkBtn" class="btn accent">Запустить полный бенчмарк (100k линий + 50k кругов)</button>
+      </div>
+
+      <div id="benchmarkSummary" class="benchmark-cards"></div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Зависимость времени от количества примитивов</h3>
+          <canvas id="chartCountCanvas" width="520" height="280"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Зависимость времени от длины отрезков</h3>
+          <canvas id="chartLengthCanvas" width="520" height="280"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
