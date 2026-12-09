@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЛР №5 — Отсечение отрезков и многоугольников (Quadtree + Weiler-Atherton)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="dark-theme">
+  <header class="topbar">
+    <div class="brand">
+      <span class="badge">ЛР №5 • 10 баллов</span>
+      <h1>Алгоритмы отсечения и пространственный индекс</h1>
+    </div>
+    <div class="toolbar-actions">
+      <label class="file-btn">
+        Загрузить .txt
+        <input type="file" id="fileInput" accept=".txt" hidden />
+      </label>
+      <button id="btnResetView" class="btn secondary">Сброс вида</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>Режим и сценарий</h2>
+        <div class="field">
+          <label for="modeSelect">Режим работы</label>
+          <select id="modeSelect">
+            <option value="segments">1. Отрезки (Сазерленд-Коэн vs Лианг-Барски)</option>
+            <option value="convex-clip">2. Отрезки выпуклым многоугольником</option>
+            <option value="weiler-atherton">3. Многоугольники (Уайлер-Атертон: дыры и распад)</option>
+            <option value="big-data">4. Big Data: 500 000+ отрезков + Quadtree</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="presetSelect">Тест-кейс / вырожденный случай</label>
+          <select id="presetSelect">
+            <option value="standard">Базовый набор + вырожденные случаи</option>
+            <option value="boundary-degenerate">Граница, точка в вершине, ребро через угол</option>
+            <option value="concave-hole-split">Вогнутый многоугольник: дыра и распад на части</option>
+          </select>
+        </div>
+
+        <div class="toggles">
+          <label><input type="checkbox" id="chkOriginal" checked /> Исходная геометрия</label>
+          <label><input type="checkbox" id="chkClipped" checked /> Видимый результат</label>
+          <label><input type="checkbox" id="chkQuadtree" checked /> Сетка Quadtree</label>
+          <label><input type="checkbox" id="chkUseQuadtree" checked /> Использовать Quadtree + AABB</label>
+        </div>
+      </section>
+
+      <section class="panel" id="bigDataPanel">
+        <h2>Big Data и Quadtree</h2>
+        <div class="field">
+          <label for="segmentCountInput">Число динамических отрезков: <span id="segmentCountVal">500000</span></label>
+          <input type="range" id="segmentCountInput" min="10000" max="600000" step="10000" value="500000" />
+        </div>
+        <div class="field">
+          <label for="maxDepthInput">Макс. глубина Quadtree: <span id="maxDepthVal">8</span></label>
+          <input type="range" id="maxDepthInput" min="3" max="12" step="1" value="8" />
+        </div>
+        <div class="btn-row">
+          <button id="btnGenerateData" class="btn primary">Пересобрать индекс</button>
+          <button id="btnRunBenchmark" class="btn secondary">Запустить отчёт</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Метрики и сравнение (ε = 10⁻⁷)</h2>
+        <div id="statsBox" class="stats-grid"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Подсказки по управлению</h2>
+        <ul class="hints">
+          <li>Перетаскивайте <b>отсекающее окно</b> за центр или край.</li>
+          <li>Колёсико мыши — масштаб, ПКМ / Space + drag — панорамирование.</li>
+          <li>В режиме многоугольников можно перетаскивать вершины.</li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="canvas-card">
+        <canvas id="sceneCanvas"></canvas>
+        <div class="legend">
+          <span><i class="swatch window"></i> Отсекающее окно / контур</span>
+          <span><i class="swatch raw"></i> Исходная геометрия</span>
+          <span><i class="swatch clipped"></i> Видимый результат</span>
+          <span><i class="swatch qt"></i> Узлы Quadtree</span>
+        </div>
+      </div>
+
+      <div class="charts-card">
+        <div class="charts-header">
+          <h2>Аналитический отчёт производительности</h2>
+          <span id="benchmarkStatus" class="muted">Нажмите «Запустить отчёт» для замеров</span>
+        </div>
+        <div class="charts-grid">
+          <div class="chart-box">
+            <h3>Время отсечения от глубины Quadtree (мс)</h3>
+            <canvas id="depthChartCanvas" width="440" height="210"></canvas>
+          </div>
+          <div class="chart-box">
+            <h3>Время отсечения от числа отрезков N (мс)</h3>
+            <canvas id="densityChartCanvas" width="440" height="210"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/geometry-clipping.js"></script>
+  <script src="js/spatial-index.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -206,20 +206,17 @@ const View = {
     else this.elements.warning.classList.add('hidden');
   },
   updateSliderGradients(state, illuminant, cmykMode, gamutStrategy) {
-    // Отрисовка градиентов для CMYK
     ['C', 'M', 'Y', 'K'].forEach(k => {
       let vals = { C: state.CMYK.c, M: state.CMYK.m, Y: state.CMYK.y, K: state.CMYK.k };
       const getHex = v => { vals[k] = v; return Model.cmykToHex(vals.C, vals.M, vals.Y, vals.K); };
       document.getElementById(`range${k}`).style.background = `linear-gradient(to right, ${getHex(0)}, ${getHex(100)})`;
     });
     
-    // Отрисовка градиентов для LAB (Теперь используется большая буква L)
     const {L, a, b} = state.LAB;
     document.getElementById('rangeL').style.background = `linear-gradient(to right, ${Model.labToHex(0, a, b, illuminant, gamutStrategy)}, ${Model.labToHex(100, a, b, illuminant, gamutStrategy)})`;
     document.getElementById('rangeA').style.background = `linear-gradient(to right, ${Model.labToHex(L, -128, b, illuminant, gamutStrategy)}, ${Model.labToHex(L, 127, b, illuminant, gamutStrategy)})`;
     document.getElementById('rangeB').style.background = `linear-gradient(to right, ${Model.labToHex(L, a, -128, illuminant, gamutStrategy)}, ${Model.labToHex(L, a, 127, illuminant, gamutStrategy)})`;
 
-    // Отрисовка градиентов для HSV
     const {h, s, v} = state.HSV;
     document.getElementById('rangeH').style.background = `linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)`;
     document.getElementById('rangeS').style.background = `linear-gradient(to right, ${Model.hsvToHex(h, 0, v)}, ${Model.hsvToHex(h, 100, v)})`;
